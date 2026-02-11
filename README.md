@@ -1,5 +1,5 @@
 # Technical Interview Question: High-Performance CSV Processing with REST API Integration
-#Scenario:
+# Scenario:
 You need to build a system that processes a large CSV file containing 100,000 customer records. The system should:
 
 Create a REST POST API endpoint that accepts customer data and processes it
@@ -10,7 +10,7 @@ Implement parallel processing to optimize performance
 
 Handle errors gracefully and collect all responses
 
-#Part 1: REST API Implementation
+# Part 1: REST API Implementation
 Create a Node.js REST POST API with the following requirements:
 
 Endpoint: 
@@ -24,7 +24,7 @@ Simulate processing time (200-500ms delay)
 
 Return success/error response with processing details
 
-#Part 2: CSV Processing Client
+# Part 2: CSV Processing Client
 Build a CSV processor that:
 
 Reads a CSV file with 100,000 records
@@ -37,7 +37,7 @@ Collects and aggregates all responses
 
 Provides progress tracking and performance metrics
 
-#Part 3: Advanced Requirements
+# Part 3: Advanced Requirements
 
 Implement rate limiting on the API (100 requests/minute per IP)
 
@@ -61,7 +61,7 @@ What monitoring and observability would you add?
 
 How would you test this system's performance and reliability?
 
-#Expected Deliverables:
+# Expected Deliverables:
 
 Complete REST API code with middleware
 
