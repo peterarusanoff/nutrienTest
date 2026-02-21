@@ -5,7 +5,7 @@ import { csvRoutes } from './api/csv';
 import { customerRoutes } from './api/customer';
 import { rateLimit } from './middleware/rateLimit';
 
-const app = new Elysia()
+new Elysia()
   .use(
     swagger({
       documentation: {
@@ -19,14 +19,14 @@ const app = new Elysia()
           { name: 'CSV', description: 'CSV data export' },
         ],
       },
-    })
+    }),
   )
   .use(
     cors({
       origin: '*',
       methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
       credentials: true,
-    })
+    }),
   )
   .use(customerRoutes)
   .use(csvRoutes)

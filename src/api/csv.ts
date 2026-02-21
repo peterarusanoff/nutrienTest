@@ -24,7 +24,10 @@ async function countCsvRows(filePath: string): Promise<number> {
 }
 
 const client = axios.create({ timeout: 30_000 });
-const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const sleep = (ms: number) =>
+  new Promise<void>((r) => {
+    setTimeout(r, ms);
+  });
 
 export const csvRoutes = new Elysia({ prefix: '/api' }).post(
   '/csv',
@@ -71,16 +74,14 @@ export const csvRoutes = new Elysia({ prefix: '/api' }).post(
           resolved = true;
           const durationMs = Date.now() - startTime;
           console.log(
-            `[csv] Complete: ${processed} processed | ${succeeded} succeeded | ${failed} failed | ${durationMs}ms`
+            `[csv] Complete: ${processed} processed | ${succeeded} succeeded | ${failed} failed | ${durationMs}ms`,
           );
           resolve({
             total: processed,
             succeeded,
             failed,
             durationMs,
-            requestsPerSecond: parseFloat(
-              ((processed / durationMs) * 1000).toFixed(2)
-            ),
+            requestsPerSecond: parseFloat(((processed / durationMs) * 1000).toFixed(2)),
             errors,
           });
         }
@@ -104,7 +105,7 @@ export const csvRoutes = new Elysia({ prefix: '/api' }).post(
         if (processed % 1000 === 0 || processed === totalRows) {
           const pct = ((processed / totalRows) * 100).toFixed(2);
           console.log(
-            `[csv] Progress: ${processed}/${totalRows} (${pct}%) | Success: ${succeeded} | Failed: ${failed}`
+            `[csv] Progress: ${processed}/${totalRows} (${pct}%) | Success: ${succeeded} | Failed: ${failed}`,
           );
         }
 
@@ -121,7 +122,7 @@ export const csvRoutes = new Elysia({ prefix: '/api' }).post(
        */
       const sendRow = async (
         row: { id: string; name: string; email: string },
-        attempt = 0
+        attempt = 0,
       ): Promise<void> => {
         // If the rate-limit window hasn't reset yet, wait for it
         const waitMs = rateLimitResumeAt - Date.now();
@@ -137,8 +138,12 @@ export const csvRoutes = new Elysia({ prefix: '/api' }).post(
           });
           succeeded++;
           onRequestDone();
-        } catch (err: any) {
-          const status = err.response?.status;
+        } catch (err: unknown) {
+          const axiosErr = err as {
+            response?: { status?: number; headers?: Record<string, string> };
+            message?: string;
+          };
+          const status = axiosErr.response?.status;
 
           if (attempt >= MAX_RETRIES) {
             failed++;
@@ -146,7 +151,7 @@ export const csvRoutes = new Elysia({ prefix: '/api' }).post(
               errors.push({
                 row: processed + 1,
                 id: row.id,
-                message: err.message ?? String(err),
+                message: axiosErr.message ?? String(err),
               });
             }
             onRequestDone();
@@ -154,18 +159,16 @@ export const csvRoutes = new Elysia({ prefix: '/api' }).post(
           }
 
           if (status === 429) {
-            const retryAfterSec =
-              Number(err.response?.headers?.['retry-after']) || 60;
+            const retryAfterSec = Number(axiosErr.response?.headers?.['retry-after']) || 60;
 
             // Push the shared resume timestamp forward (with 1s buffer)
             // so ALL in-flight requests wait for the window to fully reset.
-            const newResumeAt =
-              Date.now() + (retryAfterSec + 1) * 1000;
+            const newResumeAt = Date.now() + (retryAfterSec + 1) * 1000;
             if (newResumeAt > rateLimitResumeAt) {
               rateLimitResumeAt = newResumeAt;
               parser.pause();
               console.log(
-                `[csv] Rate limited — pausing stream for ${retryAfterSec + 1}s (attempt ${attempt + 1}/${MAX_RETRIES})`
+                `[csv] Rate limited — pausing stream for ${retryAfterSec + 1}s (attempt ${attempt + 1}/${MAX_RETRIES})`,
               );
             }
 
@@ -188,7 +191,7 @@ export const csvRoutes = new Elysia({ prefix: '/api' }).post(
             errors.push({
               row: processed + 1,
               id: row.id,
-              message: err.message ?? String(err),
+              message: axiosErr.message ?? String(err),
             });
           }
           onRequestDone();
@@ -225,9 +228,7 @@ export const csvRoutes = new Elysia({ prefix: '/api' }).post(
       });
 
       parser.on('end', () => {
-        console.log(
-          `[csv] Stream finished — waiting for ${inFlight} in-flight requests`
-        );
+        console.log(`[csv] Stream finished — waiting for ${inFlight} in-flight requests`);
         streamEnded = true;
         tryFinish();
       });
@@ -242,5 +243,5 @@ export const csvRoutes = new Elysia({ prefix: '/api' }).post(
         'Streams data/customers.csv, sends each row to /api/process-customer with 50 max concurrent requests, retries with exponential backoff, and returns aggregated results.',
       tags: ['CSV'],
     },
-  }
+  },
 );

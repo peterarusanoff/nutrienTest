@@ -27,9 +27,7 @@ export const rateLimit = ({ max }: RateLimitOptions) => {
     seed: { max, windowMs },
   }).onBeforeHandle({ as: 'scoped' }, ({ request, set, server }) => {
     const ip =
-      request.headers.get('x-forwarded-for') ??
-      server?.requestIP(request)?.address ??
-      'unknown';
+      request.headers.get('x-forwarded-for') ?? server?.requestIP(request)?.address ?? 'unknown';
 
     const now = Date.now();
     const entry = store.get(ip);
