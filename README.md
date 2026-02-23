@@ -1,74 +1,94 @@
-# Technical Interview Question: High-Performance CSV Processing with REST API Integration
-# Scenario:
-You need to build a system that processes a large CSV file containing 100,000 customer records. The system should:
+# CSV Processing API
 
-Create a REST POST API endpoint that accepts customer data and processes it
+A high-performance REST API built with [Elysia](https://elysiajs.com/) and [Bun](https://bun.sh/) that processes large CSV files containing customer records via concurrent API calls with retry logic, rate limiting, and progress tracking.
 
-Read the CSV file and make API calls for each record
+## Prerequisites
 
-Implement parallel processing to optimize performance
+- [Bun](https://bun.sh/) v1.0 or later
 
-Handle errors gracefully and collect all responses
+```bash
+curl -fsSL https://bun.sh/install | bash
+```
 
-# Part 1: REST API Implementation
-Create a Node.js REST POST API with the following requirements:
+## Installation
 
-Endpoint: 
-/api/process-customer
+```bash
+git clone git@github.com:Koutuk05/TestRepo.git
+cd TestRepo
+bun install
+```
 
-Accept JSON payload with customer data
+## Getting Started
 
-Validate required fields (id, name, email)
+### 1. Generate the CSV data
 
-Simulate processing time (200-500ms delay)
+Creates a `data/customers.csv` file with 100,000 randomly generated customer records.
 
-Return success/error response with processing details
+```bash
+bun run generate-csv
+```
 
-# Part 2: CSV Processing Client
-Build a CSV processor that:
+### 2. Start the server
 
-Reads a CSV file with 100,000 records
+Starts the Elysia server on port **3000** with hot reload.
 
-Makes concurrent API calls (limit: 50 concurrent requests)
+```bash
+bun run dev
+```
 
-Implements retry logic for failed requests
+### 3. Process the CSV
 
-Collects and aggregates all responses
+With the server running, trigger CSV processing by sending a POST request:
 
-Provides progress tracking and performance metrics
+```bash
+curl -X POST http://localhost:3000/api/csv
+```
 
-# Part 3: Advanced Requirements
+This streams through all 100,000 rows, sending up to 50 concurrent requests to the `/api/process-customer` endpoint with automatic retries and rate-limit handling. Progress is logged to the console.
 
-Implement rate limiting on the API (100 requests/minute per IP)
+## API Endpoints
 
-Add request/response logging
+| Method | Path                    | Description                                        |
+| ------ | ----------------------- | -------------------------------------------------- |
+| POST   | `/api/process-customer` | Process a single customer record (id, name, email) |
+| POST   | `/api/csv`              | Stream and process the entire CSV file             |
+| GET    | `/health`               | Health check                                       |
+| GET    | `/swagger`              | Interactive API documentation                      |
 
-Handle memory optimization for large datasets
+## Available Scripts
 
-Implement graceful shutdown
+| Script         | Command                | Description                              |
+| -------------- | ---------------------- | ---------------------------------------- |
+| `dev`          | `bun run dev`          | Start the server with hot reload         |
+| `generate-csv` | `bun run generate-csv` | Generate 100k row CSV in `data/`         |
+| `lint`         | `bun run lint`         | Run ESLint with auto-fix                 |
+| `lint:check`   | `bun run lint:check`   | Run ESLint without fixing                |
+| `format`       | `bun run format`       | Format code with Prettier                |
+| `format:check` | `bun run format:check` | Check formatting without writing changes |
 
-Add health check endpoint
+## Project Structure
 
-Questions to Address:
+```
+├── data/
+│   └── customers.csv          # Generated CSV (100k rows)
+├── src/
+│   ├── index.ts               # Server entry point (Elysia + plugins)
+│   ├── api/
+│   │   ├── csv.ts             # CSV streaming & concurrent processing
+│   │   └── customer.ts        # Single customer processing endpoint
+│   ├── middleware/
+│   │   └── rateLimit.ts       # IP-based rate limiter (100 req/min)
+│   └── scripts/
+│       └── generate-csv.ts    # Faker-powered CSV generator
+├── package.json
+├── tsconfig.json
+├── .eslintrc.json
+└── .prettierrc
+```
 
-How would you handle memory management when processing 100,000 records?
+## Key Design Details
 
-What's your strategy for error handling and retries?
-
-How would you implement backpressure to prevent overwhelming the API?
-
-What monitoring and observability would you add?
-
-How would you test this system's performance and reliability?
-
-# Expected Deliverables:
-
-Complete REST API code with middleware
-
-CSV processing script with parallel execution
-
-Error handling and retry mechanisms
-
-Performance benchmarking results
-
-Documentation for deployment and scaling
+- **Concurrency** — The CSV processor caps in-flight requests at 50 and uses stream back-pressure to avoid loading the entire file into memory.
+- **Rate limiting** — The `/api/process-customer` endpoint enforces 100 requests per minute per IP. The CSV processor respects `429` responses by pausing the stream and waiting for the `Retry-After` header window.
+- **Retries** — Failed requests are retried up to 10 times with exponential backoff (server/network errors) or rate-limit-aware delays (429s).
+- **Processing simulation** — Each customer request introduces a random 200–500ms delay to simulate real processing time.
